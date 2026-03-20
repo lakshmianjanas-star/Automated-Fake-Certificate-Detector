@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verification Dashboard — CertVerify</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --primary:#00d9ff;
+  --secondary:#ff006e;
+  --accent:#8000ff;
+  --success:#00ff88;
+  --danger:#ff1744;
+  --dark:#0a0e27;
+  --darker:#050810;
+  --text:#e0e0ff;
+}
+
+html,body{
+  width:100%;
+  height:100%;
+  background:#000;
+}
+
+body{
+  font-family:"Inter","Helvetica Neue",sans-serif;
+  color:var(--text);
+  background:linear-gradient(135deg,#0a0e27 0%,#1a0b2e 50%,#0d0520 100%);
+  min-height:100vh;
+  padding:20px;
+  position:relative;
+  overflow-x:hidden;
+}
+
+/* ===== GRID BACKGROUND ===== */
+.grid-bg{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background-image:
+    linear-gradient(0deg,transparent 24%,rgba(0,217,255,.06) 25%,rgba(0,217,255,.06) 26%,transparent 27%,transparent 74%,rgba(0,217,255,.06) 75%,rgba(0,217,255,.06) 76%,transparent 77%,transparent),
+    linear-gradient(90deg,transparent 24%,rgba(0,217,255,.06) 25%,rgba(0,217,255,.06) 26%,transparent 27%,transparent 74%,rgba(0,217,255,.06) 75%,rgba(0,217,255,.06) 76%,transparent 77%,transparent);
+  background-size:50px 50px;
+  opacity:0.1;
+  pointer-events:none;
+  z-index:0;
+}
+
+.container{
+  position:relative;
+  z-index:10;
+  max-width:1200px;
+  margin:0 auto;
+}
+
+.header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:30px;
+  background:rgba(10,14,39,0.8);
+  border:1px solid rgba(0,217,255,0.1);
+  border-radius:12px;
+  margin-bottom:40px;
+  backdrop-filter:blur(10px);
+}
+
+.logo{
+  font-size:20px;
+  font-weight:900;
+  letter-spacing:2px;
+  background:linear-gradient(135deg,var(--primary),var(--accent));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.back-btn{
+  padding:10px 20px;
+  background:transparent;
+  border:1px solid var(--primary);
+  color:var(--primary);
+  border-radius:6px;
+  cursor:pointer;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:1px;
+  transition:all 0.3s;
+}
+
+.back-btn:hover{
+  background:rgba(0,217,255,0.1);
+  box-shadow:0 0 20px rgba(0,217,255,0.3);
+}
+
+/* ===== MAIN CONTENT ===== */
+.dashboard{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:30px;
+  margin-bottom:40px;
+}
+
+/* ===== UPLOAD PANEL ===== */
+.upload-panel{
+  background:linear-gradient(135deg,rgba(0,217,255,0.08),rgba(128,0,255,0.08));
+  border:2px dashed var(--primary);
+  border-radius:12px;
+  padding:50px;
+  text-align:center;
+  position:relative;
+  cursor:pointer;
+  transition:all 0.3s;
+  overflow:hidden;
+}
+
+.upload-panel::before{
+  content:"";
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  bottom:0;
+  background:radial-gradient(circle at center,rgba(0,217,255,0.1),transparent 70%);
+  opacity:0;
+  transition:opacity 0.3s;
+}
+
+.upload-panel:hover{
+  border-color:var(--accent);
+  background:linear-gradient(135deg,rgba(0,217,255,0.12),rgba(128,0,255,0.12));
+}
+
+.upload-panel:hover::before{
+  opacity:1;
+}
+
+.upload-content{
+  position:relative;
+  z-index:1;
+}
+
+.upload-icon{
+  font-size:60px;
+  margin-bottom:20px;
+  animation:uploadBounce 2s ease-in-out infinite;
+}
+
+@keyframes uploadBounce{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-10px)}
+}
+
+.upload-text{
+  font-size:18px;
+  font-weight:600;
+  margin-bottom:10px;
+  color:var(--primary);
+}
+
+.upload-subtext{
+  font-size:13px;
+  color:rgba(224,224,255,0.6);
+  margin-bottom:25px;
+}
+
+#fileInput{
+  display:none;
+}
+
+.file-btn{
+  padding:14px 40px;
+  background:linear-gradient(135deg,var(--primary),var(--accent));
+  color:#000;
+  border:none;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:700;
+  letter-spacing:1px;
+  cursor:pointer;
+  transition:all 0.3s;
+  box-shadow:0 0 30px rgba(0,217,255,0.3);
+}
+
+.file-btn:hover{
+  box-shadow:0 0 50px rgba(0,217,255,0.6);
+  transform:translateY(-2px);
+}
+
+/* ===== ANALYSIS PANEL ===== */
+.analysis-panel{
+  background:linear-gradient(135deg,rgba(0,217,255,0.05),rgba(128,0,255,0.05));
+  border:1px solid rgba(0,217,255,0.2);
+  border-radius:12px;
+  padding:40px;
+  min-height:400px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  position:relative;
+  overflow:hidden;
+}
+
+.analysis-placeholder{
+  text-align:center;
+}
+
+.placeholder-icon{
+  font-size:50px;
+  margin-bottom:20px;
+  opacity:0.5;
+}
+
+.placeholder-text{
+  font-size:14px;
+  color:rgba(224,224,255,0.5);
+  letter-spacing:0.5px;
+}
+
+/* ===== LOADING STATE ===== */
+.loading{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:20px;
+}
+
+.spinner{
+  width:50px;
+  height:50px;
+  border:3px solid rgba(0,217,255,0.2);
+  border-top-color:var(--primary);
+  border-radius:50%;
+  animation:spin 1.5s linear infinite;
+}
+
+@keyframes spin{
+  to{transform:rotate(360deg)}
+}
+
+.loading-text{
+  font-size:14px;
+  color:var(--primary);
+  letter-spacing:1px;
+  animation:pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse{
+  0%,100%{opacity:0.7}
+  50%{opacity:1}
+}
+
+/* ===== RESULT DISPLAY ===== */
+.result-container{
+  animation:slideIn 0.5s ease-out;
+}
+
+@keyframes slideIn{
+  from{opacity:0;transform:translateY(20px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.verdict-banner{
+  padding:30px;
+  border-radius:12px;
+  margin-bottom:25px;
+  border-left:5px solid;
+  background:rgba(10,14,39,0.5);
+  display:flex;
+  align-items:center;
+  gap:20px;
+}
+
+.verdict-banner.real{
+  border-left-color:var(--success);
+  background:linear-gradient(135deg,rgba(0,255,136,0.1),transparent);
+}
+
+.verdict-banner.fake{
+  border-left-color:var(--danger);
+  background:linear-gradient(135deg,rgba(255,23,68,0.1),transparent);
+}
+
+.verdict-icon{
+  font-size:40px;
+}
+
+.verdict-text h3{
+  font-size:20px;
+  margin-bottom:5px;
+  color:var(--primary);
+}
+
+.verdict-text p{
+  font-size:13px;
+  color:rgba(224,224,255,0.7);
+  line-height:1.5;
+}
+
+/* ===== CONFIDENCE METERS ===== */
+.meters{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+  margin-bottom:30px;
+}
+
+.meter{
+  background:rgba(10,14,39,0.5);
+  border:1px solid rgba(0,217,255,0.2);
+  border-radius:12px;
+  padding:20px;
+  text-align:center;
+}
+
+.meter-label{
+  font-size:12px;
+  letter-spacing:1px;
+  margin-bottom:10px;
+  text-transform:uppercase;
+}
+
+.meter-label.legit{color:var(--success)}
+.meter-label.fake{color:var(--danger)}
+
+.meter-value{
+  font-size:32px;
+  font-weight:900;
+  margin-bottom:10px;
+  background:linear-gradient(135deg,var(--primary),var(--accent));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.meter-bar{
+  width:100%;
+  height:6px;
+  background:rgba(224,224,255,0.1);
+  border-radius:3px;
+  overflow:hidden;
+  position:relative;
+}
+
+.meter-fill{
+  height:100%;
+  border-radius:3px;
+  width:0%;
+  animation:fillBar 1.5s ease-out forwards;
+}
+
+.meter.legit .meter-fill{
+  background:linear-gradient(90deg,var(--success),var(--primary));
+}
+
+.meter.fake .meter-fill{
+  background:linear-gradient(90deg,var(--danger),var(--secondary));
+}
+
+@keyframes fillBar{
+  from{width:0%}
+  to{width:var(--fill-width)}
+}
+
+/* ===== DETAILED ANALYSIS ===== */
+.analysis-section{
+  background:rgba(10,14,39,0.5);
+  border:1px solid rgba(0,217,255,0.1);
+  border-radius:12px;
+  padding:25px;
+  margin-bottom:20px;
+}
+
+.section-title{
+  font-size:14px;
+  font-weight:700;
+  letter-spacing:1px;
+  margin-bottom:15px;
+  color:var(--primary);
+  text-transform:uppercase;
+}
+
+.reason-item{
+  padding:10px 0;
+  padding-left:20px;
+  border-left:2px solid rgba(0,217,255,0.2);
+  font-size:13px;
+  color:rgba(224,224,255,0.7);
+  position:relative;
+}
+
+.reason-item::before{
+  content:"●";
+  position:absolute;
+  left:-7px;
+  color:var(--primary);
+}
+
+/* ===== RESPONSE ===== */
+.response-block{
+  background:rgba(10,14,39,0.7);
+  border:1px solid rgba(0,217,255,0.15);
+  border-radius:8px;
+  padding:20px;
+  font-size:13px;
+  line-height:1.6;
+  color:rgba(224,224,255,0.75);
+  font-family:"Courier New",monospace;
+  overflow-x:auto;
+  max-height:300px;
+  overflow-y:auto;
+}
+
+.response-block::-webkit-scrollbar{
+  width:6px;
+}
+
+.response-block::-webkit-scrollbar-track{
+  background:rgba(0,217,255,0.05);
+  border-radius:3px;
+}
+
+.response-block::-webkit-scrollbar-thumb{
+  background:rgba(0,217,255,0.2);
+  border-radius:3px;
+}
+
+.response-block::-webkit-scrollbar-thumb:hover{
+  background:rgba(0,217,255,0.3);
+}
+
+/* ===== FOOTER ===== */
+.footer{
+  text-align:center;
+  padding:40px 20px;
+  border-top:1px solid rgba(0,217,255,0.1);
+  color:rgba(224,224,255,0.4);
+  font-size:12px;
+  letter-spacing:0.5px;
+}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:768px){
+  .dashboard{
+    grid-template-columns:1fr;
+  }
+  .header{
+    flex-direction:column;
+    gap:15px;
+  }
+  .upload-panel{
+    padding:30px;
+  }
+  .meters{
+    grid-template-columns:1fr;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">CertVerify</div>
+    <div style="display:flex;align-items:center;gap:15px;">
+      <div id="backendStatus" style="font-size:11px;color:rgba(224,224,255,0.5);">
+        Checking backend...
+      </div>
+      <button class="back-btn" onclick="goHome()">← Back Home</button>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="dashboard">
+    <!-- Upload Panel -->
+    <div class="upload-panel" onclick="document.getElementById('fileInput').click()">
+      <div class="upload-content">
+        <div class="upload-icon">📄</div>
+        <div class="upload-text">Upload Certificate</div>
+        <div class="upload-subtext">PDF or Image File</div>
+        <button class="file-btn">Choose File</button>
+      </div>
+      <input type="file" id="fileInput" accept=".pdf,image/*" onchange="handleFileSelect(event)">
+    </div>
+
+    <!-- Analysis Panel -->
+    <div class="analysis-panel" id="analysisPanel">
+      <div class="analysis-placeholder">
+        <div class="placeholder-icon">🔍</div>
+        <div class="placeholder-text">Upload a certificate to begin verification</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Section (Hidden by default) -->
+  <div id="resultContainer" style="display:none;"></div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <p>© 2026 CertVerify — Powered by Advanced AI Authentication</p>
+  </div>
+</div>
+
+<script>
+const API_BASE="http://localhost:8000";
+const API=`${API_BASE}/analyze`;
+let BACKEND_AVAILABLE=false;
+
+async function checkBackend(timeout=5000){
+  const statusEl=document.getElementById("backendStatus");
+  if(statusEl)statusEl.textContent="Checking backend...";
+  
+  try{
+    const res=await fetch(API_BASE+"/",{
+      method:"GET",
+      mode:"cors",
+      cache:"no-cache"
+    });
+    
+    if(res.ok){
+      BACKEND_AVAILABLE=true;
+      console.log("✓ Backend is connected at",API_BASE);
+      if(statusEl)statusEl.innerHTML='<span style="color:#00ff88">✓ Backend Connected</span>';
+      return true;
+    }else{
+      throw new Error(`Backend returned ${res.status}`);
+    }
+  }catch(err){
+    BACKEND_AVAILABLE=false;
+    console.error("⚠ Backend not available:",err.message);
+    console.error("⚠ Trying to connect to:",API_BASE);
+    if(statusEl)statusEl.innerHTML='<span style="color:#ffaa00" title="Make sure python main.py is running">⚠ Demo Mode</span>';
+    return false;
+  }
+}
+
+function simulateAnalysis(file){
+  return new Promise((resolve)=>{
+    const name=file&&file.name?file.name:"unknown";
+    let seed=0;
+    for(let i=0;i<name.length;i++)seed=(seed*31+name.charCodeAt(i))|0;
+    const p=Math.abs(seed%100)/100;
+    const confidence_legit=p>0.5?0.6+(p-0.5)*0.8:0.25+p*0.4;
+    const result={
+      filename:name,
+      document_meta:{document_type:"image"},
+      extracted_fields:{candidate_name:p>0.4?"Demo User":null},
+      analysis:{ocr_text_length:120,image_tampered:false},
+      verdict:{
+        verdict:confidence_legit>=0.5?"real":"fake",
+        reasons:["Backend unavailable - simulated result"],
+        explanation:"This is a local demo result because the backend could not be reached."
+      },
+      confidence_legit:Number(confidence_legit.toFixed(3)),
+      confidence_fake:Number((1-confidence_legit).toFixed(3))
+    };
+    setTimeout(()=>resolve(result),600);
+  });
+}
+
+function handleFileSelect(event){
+  const file=event.target.files[0];
+  if(!file)return;
+  analyzeFile(file);
+}
+
+async function analyzeFile(file){
+  const panel=document.getElementById("analysisPanel");
+  panel.innerHTML='<div class="loading"><div class="spinner"></div><div class="loading-text">ANALYZING CERTIFICATE…</div></div>';
+
+  // Always check backend before upload
+  const backendOk=await checkBackend();
+
+  const fd=new FormData();
+  fd.append("file",file);
+
+  // Try backend first if available
+  if(backendOk){
+    try{
+      console.log("Attempting to connect to backend:",API);
+      const res=await fetch(API,{
+        method:"POST",
+        body:fd,
+        mode:"cors",
+        cache:"no-cache"
+      });
+      
+      if(!res.ok){
+        throw new Error(`Backend returned error: ${res.status} ${res.statusText}`);
+      }
+      
+      const data=await res.json();
+      console.log("✓ Got real backend response:",data);
+      
+      // Verify this is from real backend (not demo)
+      if(data.backend_processed){
+        console.log("✅ Confirmed: Response from REAL backend");
+        console.log(`📊 Backend calculated: Legit=${(data.confidence_legit*100).toFixed(1)}%, Fake=${(data.confidence_fake*100).toFixed(1)}%`);
+        console.log(`📄 OCR extracted: ${data.analysis?.ocr_text_length || 0} characters`);
+      }else{
+        console.warn("⚠ Response missing backend_processed flag");
+      }
+      
+      // Backend already provides verdict, so use it directly
+      if(!data.verdict && data.confidence_legit !== undefined){
+        const legit=data.confidence_legit||0;
+        const fake=data.confidence_fake||0;
+        const likelyReal=legit>=fake;
+        data.verdict={
+          verdict:likelyReal?"real":"fake",
+          reasons:[
+            `OCR text length: ${data.analysis?.ocr_text_length ?? "unknown"}`,
+            `QR detected: ${data.analysis?.qr_detected ? "yes" : "no"}`,
+            `Image tampered (heuristic): ${data.analysis?.image_tampered ? "yes" : "no"}`
+          ],
+          explanation:likelyReal
+            ?"The certificate appears more likely to be legitimate based on OCR text, QR and tamper checks."
+            :"The certificate appears at higher risk of being fake based on OCR text, QR and tamper checks."
+        };
+      }
+      
+      displayResult(data);
+      return; // Success!
+    }catch(fetchErr){
+      console.error("❌ Backend fetch failed:",fetchErr);
+      BACKEND_AVAILABLE=false;
+      const statusEl=document.getElementById("backendStatus");
+      if(statusEl)statusEl.innerHTML='<span style="color:#ff1744" title="'+fetchErr.message+'">❌ Connection Failed</span>';
+    }
+  }
+  
+  // Fallback to demo mode
+  console.warn("⚠ Using demo mode - backend unavailable");
+  console.warn("⚠ Status indicator should show 'Demo Mode'");
+  const data=await simulateAnalysis(file);
+  console.log("📊 Demo mode calculated:",data.confidence_legit,data.confidence_fake);
+  displayResult(data);
+}
+
+function displayResult(data){
+  const panel=document.getElementById("analysisPanel");
+  const verdict=data.verdict?.verdict||"fake";
+  const isReal=verdict.toLowerCase()==="real";
+  const legit=data.confidence_legit||0;
+  const fake=data.confidence_fake||0;
+  const reasons=(data.verdict?.reasons||[]).slice(0,4);
+
+  panel.innerHTML=`
+    <div class="result-container">
+      <div class="verdict-banner ${isReal?'real':'fake'}">
+        <div class="verdict-icon">${isReal?'✓':'✗'}</div>
+        <div class="verdict-text">
+          <h3>${verdict.toUpperCase()}</h3>
+          <p>${data.verdict?.explanation||'No explanation available'}</p>
+        </div>
+      </div>
+
+      <div class="meters">
+        <div class="meter legit">
+          <div class="meter-label legit">Legitimate Score</div>
+          <div class="meter-value">${(legit*100).toFixed(1)}%</div>
+          <div class="meter-bar"><div class="meter-fill" style="--fill-width:${legit*100}%"></div></div>
+        </div>
+        <div class="meter fake">
+          <div class="meter-label fake">Fake Score</div>
+          <div class="meter-value">${(fake*100).toFixed(1)}%</div>
+          <div class="meter-bar"><div class="meter-fill" style="--fill-width:${fake*100}%"></div></div>
+        </div>
+      </div>
+
+      ${reasons.length>0?`
+        <div class="analysis-section">
+          <div class="section-title">Key Findings</div>
+          ${reasons.map(r=>`<div class="reason-item">${r}</div>`).join('')}
+        </div>
+      `:''}
+
+      <div class="analysis-section">
+        <div class="section-title">Full Analysis</div>
+        <div class="response-block">${JSON.stringify(data.analysis,null,2)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function goHome(){
+  window.location.href='index_redesign.html';
+}
+
+checkBackend();
+</script>
+
+</body>
+</html>
